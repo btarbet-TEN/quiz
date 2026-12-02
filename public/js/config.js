@@ -193,7 +193,7 @@ export const CONFIG = {
         'I design lessons that are accessible to students of varying abilities and backgrounds.',
       ],
       foundationCopy: 'PLACEHOLDER: Your classroom is a place where every student belongs. Lean into this strength by making your adaptations part of how you plan every unit.',
-      growthCopy: 'PLACEHOLDER: Practical strategies for differentiation and inclusion help every student take part fully, without adding hours to your planning.',
+      growthCopy: "You teach every student in the building, often without a seat in the meetings where their IEPs and 504 plans are written. So you adapt on the fly, one class at a time. That isn't a lack of care. It's a lack of information and of training built for a music room. The trainings below help you spot barriers before they hold a student back and bring more of your students' cultures into the music, starting Monday.",
       trainings: [
         { title: "Harmony in the Hyphen: Embracing Filipino-American Heritage Through Music, Dance, & Identity", speakers: ["melissa-fuller-flores"], description: "Deepen your students' connection to culture and identity through authentic Filipino-American music and movement. Gain ready-to-use songs, dances, and respectful teaching context you can bring into your classroom right away." },
         { title: "Guided Accessibility Audit", speakers: ["bryson-tarbet"], description: "Spot the hidden barriers in your music room before they hold a student back. Walk step-by-step through your physical space, materials, and routines to make simple, high-impact adjustments that ensure every learner can fully participate." },
