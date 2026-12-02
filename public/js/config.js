@@ -172,7 +172,7 @@ export const CONFIG = {
         'My teaching reflects a solid understanding of age-appropriate practices.',
       ],
       foundationCopy: 'PLACEHOLDER: You bring a rich toolbox of approaches to your teaching. Lean into this strength by building lessons around the approaches your students respond to most.',
-      growthCopy: 'PLACEHOLDER: Growing your toolbox of approaches like Kodály, Orff and Dalcroze helps every student find a way into the music.',
+      growthCopy: "Kodály, Orff, Dalcroze, Feierabend: no single approach fits every class you teach, and you don't have to choose just one. Your best teaching comes from borrowing what works in each and building your own blend that fits your students, your room and your schedule. Building that blend takes examples and practice, and few PD calendars make time for either. The trainings below add new tools for instruments, improvisation and singing to your mix, ready for Monday.",
       trainings: [
         { title: "Different Ways to Use Boomwhackers", speakers: ["tyler-swick"], description: "Go way beyond basic play-along videos and unlock the full musical potential of your Boomwhackers. Walk away with fresh, creative ways to teach rhythm, melody, harmony, and ensemble skills across multiple grade levels." },
         { title: "Instant Improvisation with Rhythmic Building Blocks", speakers: ["david-row"], description: "Take the intimidation out of improvisation for both you and your students. Learn a simple, repeatable framework using rhythmic building blocks that gets every child creating original music with confidence in a single class period." },
