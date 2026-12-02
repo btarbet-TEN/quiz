@@ -10,9 +10,8 @@
 
 export const CONFIG = {
   site: {
-    title: 'Your Elementary Music Success Scorecard | TEN',
     brandUrl: 'https://tarbeteducationnetwork.com',
-    logoSrc: '/assets/ten-logo-black.png',
+    logoSrc: '/assets/ten-logo-web.webp',
     logoAlt: 'Tarbet Education Network',
   },
 
@@ -53,7 +52,6 @@ export const CONFIG = {
     terms: 'https://www.thatmusicteacher.com/tou',
     disclaimer: 'https://www.thatmusicteacher.com/disclaimer',
     contact: 'mailto:hello@thatmusicteacher.com',
-    pdfFooterLink: 'thatmusicteacher.com/edge',
   },
 
   // --- Screen copy ----------------------------------------------------------

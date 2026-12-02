@@ -87,6 +87,8 @@ export const track = {
     meta('trackCustom', 'QuizCompleted');
     ga('quiz_complete');
   },
+  gateViewed() { ga('signup_gate_view'); },
+  gateFallback(reason) { ga('signup_gate_fallback', { reason }); },
   lead(growthPillarName) {
     meta('track', 'Lead', { content_name: growthPillarName });
     ga('generate_lead', { growth_pillar: growthPillarName });

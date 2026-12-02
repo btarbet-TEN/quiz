@@ -4,10 +4,8 @@
 
 import { CONFIG, SPEAKERS } from './config.js';
 import { computeResults, isPillarComplete, STATEMENTS_PER_PILLAR } from './scoring.js';
-import { radarSvg } from './radar.js';
+import { tieNotes } from './tie-notes.js';
 import { initTracking, track } from './tracking.js';
-import { mountGateForm } from './gate.js';
-import { preparePdf, downloadScorecardPdf } from './pdf.js';
 
 const PILLARS = CONFIG.pillars;
 const ORDER = PILLARS.map((p) => p.slug);
@@ -28,7 +26,7 @@ let reviewScreenSelect;
 // ---------------------------------------------------------------------------
 const emptyAnswers = () => Object.fromEntries(ORDER.map((slug) => [slug, Array(STATEMENTS_PER_PILLAR).fill(null)]));
 
-let state = { screen: 'intro', step: 0, answers: emptyAnswers(), unlocked: false, growthChoice: null };
+let state = { screen: 'intro', step: 0, answers: emptyAnswers(), unlocked: false, growthChoice: null, reportedSteps: [] };
 let gateCleanup = null;
 // First name typed into the Flodesk form, kept in memory only to prefill the PDF name field.
 let gateFirstName = '';
@@ -62,6 +60,9 @@ function loadState() {
     const screen = ['intro', 'about', 'question', 'tie', 'gate', 'results'].includes(saved.screen) ? saved.screen : 'intro';
     const step = Math.min(Math.max((Number.isInteger(saved.step) ? saved.step : 0), 0), ORDER.length - 1);
     state = { screen, step, answers, unlocked: saved.unlocked === true, growthChoice: saved.growthChoice ?? null };
+    state.reportedSteps = Array.isArray(saved.reportedSteps)
+      ? ORDER.filter((slug) => saved.reportedSteps.includes(slug))
+      : ORDER.slice(0, ['tie', 'gate', 'results'].includes(screen) ? ORDER.length : screen === 'question' ? step : 0);
     const complete = ORDER.every((slug) => isPillarComplete(answers, slug));
     if (!complete) state.unlocked = false;
     if (state.growthChoice !== null && (!complete || !results().growthChosen)) {
@@ -82,7 +83,7 @@ function clearState() {
   for (const store of ['localStorage', 'sessionStorage']) {
     try { window[store].removeItem(STORAGE_KEY); } catch (e) { /* storage blocked */ }
   }
-  state = { screen: 'intro', step: 0, answers: emptyAnswers(), unlocked: false, growthChoice: null };
+  state = { screen: 'intro', step: 0, answers: emptyAnswers(), unlocked: false, growthChoice: null, reportedSteps: [] };
   gateFirstName = '';
 }
 
@@ -387,12 +388,7 @@ function resultsHtml() {
     ? `<p class="also"><strong>${esc(c.alsoAttentionLabel)}</strong> ${r.alsoAttention.map((s) => esc(BY_SLUG[s].name)).join(', ')}</p>`
     : '';
 
-  const tieNotes = r.allEqual
-    ? [r.growthChosen ? c.tieAllEqualChosen : c.tieAllEqual]
-    : [
-        r.growthTied ? (r.growthChosen ? c.tieGrowthChosen : c.tieLegacyGrowth) : '',
-        r.foundationTied ? c.tieFoundation.replace('{pillars}', r.foundationPeers.map((slug) => BY_SLUG[slug].name).join(', ')) : '',
-      ].filter(Boolean);
+
 
   return `
     <section class="screen screen--results" aria-labelledby="screen-heading">
@@ -410,7 +406,7 @@ function resultsHtml() {
             <div><dt><span class="tag">Growth</span></dt><dd>${esc(c.growthDefinition)}</dd></div>
             <div><dt><span class="tag">Foundation</span></dt><dd>${esc(c.foundationDefinition)}</dd></div>
           </dl>
-          ${tieNotes.map((note) => `<p class="tie-note">${esc(note)}</p>`).join('')}
+          ${tieNotes(r, c, BY_SLUG).map((note) => `<p class="tie-note">${esc(note)}</p>`).join('')}
         </div>
       </div>
 
@@ -450,9 +446,13 @@ function resultsHtml() {
 // ---------------------------------------------------------------------------
 // Rendering + behaviour
 // ---------------------------------------------------------------------------
-function renderChart() {
+async function renderChart() {
   const host = $main.querySelector('[data-chart]');
   if (!host) return;
+  let radarSvg;
+  try { ({ radarSvg } = await import('./radar.js')); }
+  catch { return; } // The adjacent score list remains available offline.
+  if (!host.isConnected) return;
   const r = results();
   const compact = COMPACT_CHART_MQ.matches;
   const axes = PILLARS.map((p) => ({ label: compact ? [p.shortLabel] : p.chartLabel, score: r.scores[p.slug] }));
@@ -601,11 +601,15 @@ function bindQuestion() {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     if (!isPillarComplete(state.answers, p.slug)) { flagMissing(); return; }
-    track.pillarCompleted(p.name, state.step + 1);
+    if (!reviewMode && !state.reportedSteps.includes(p.slug)) {
+      state.reportedSteps.push(p.slug);
+      saveState();
+      track.pillarCompleted(p.name, state.step + 1);
+      if (state.step === PILLARS.length - 1) track.quizCompleted();
+    }
     if (state.step < PILLARS.length - 1) {
       go('question', state.step + 1);
     } else {
-      track.quizCompleted();
       go(reviewMode && results().growthTied ? 'tie' : state.unlocked ? 'results' : 'gate');
     }
   });
@@ -644,17 +648,18 @@ function bindGate() {
     go('results', state.step, { history: 'replace' });
   };
 
-  // Once the real form has rendered, the "Show my results" escape hatch must go away for good,
-  // even if it appeared first (form slower than the render timeout).
+  // Hide the escape hatch while the vendor form is usable.
   let formRendered = false;
 
-  gateCleanup = mountGateForm(host, r.growth, {
+  track.gateViewed();
+  const handlers = {
     onRendered: () => {
       formRendered = true;
       loading.hidden = true;
       blocked.hidden = true;
     },
     onBlocked: () => {
+      formRendered = false;
       loading.hidden = true;
       blocked.hidden = false;
     },
@@ -667,13 +672,26 @@ function bindGate() {
       track.lead(BY_SLUG[r.growth].name);
       reveal();
     },
-  });
+  };
+
+  // A slow or unavailable module must also allow a way through.
+  const timer = setTimeout(handlers.onBlocked, CONFIG.flodesk.renderTimeoutMs);
+  gateCleanup = () => clearTimeout(timer);
+  import('./gate.js').then(({ mountGateForm }) => {
+    if (!host.isConnected) return;
+    const unmount = mountGateForm(host, r.growth, {
+      ...handlers,
+      onRendered: () => { clearTimeout(timer); handlers.onRendered(); },
+    });
+    gateCleanup = () => { clearTimeout(timer); unmount(); };
+  }).catch(() => { if (host.isConnected) handlers.onBlocked(); });
 
   unconfirmed.querySelector('button').addEventListener('click', () => {
-    if (!unconfirmed.hidden) reveal();
+    if (!unconfirmed.hidden) { track.gateFallback('unconfirmed'); reveal(); }
   });
   blocked.querySelector('[data-action="skip-gate"]').addEventListener('click', () => {
     if (formRendered || blocked.hidden) return; // the form is available, so the skip no longer applies
+    track.gateFallback('unavailable');
     reveal();
   });
   $main.querySelector('[data-action="back"]').addEventListener('click', () => go(r.growthTied ? 'tie' : 'question', PILLARS.length - 1));
@@ -691,7 +709,9 @@ function bindResults() {
 
   // Warm up jsPDF + fonts so the download is quick (and stays inside the tap on iOS).
   const idle = window.requestIdleCallback || ((fn) => window.setTimeout(fn, 400));
-  idle(() => { preparePdf().catch(() => {}); });
+  idle(() => {
+    if ($main.querySelector('[data-action="download"]')) import('./pdf.js').then((pdf) => pdf.preparePdf()).catch(() => {});
+  });
 
   for (const link of $main.querySelectorAll('[data-action="edge"]')) {
     link.addEventListener('click', () => track.edgeCtaClick(growthName));
@@ -704,6 +724,7 @@ function bindResults() {
     status.textContent = 'Preparing your scorecard…';
     try {
       // The printed name is read here and used only inside the PDF.
+      const { downloadScorecardPdf } = await import('./pdf.js');
       await downloadScorecardPdf(r, $main.querySelector('#print-name').value);
       track.scorecardDownloaded();
       status.textContent = 'Your scorecard has been downloaded.';

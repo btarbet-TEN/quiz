@@ -2,14 +2,15 @@
 // Serves public/ locally, walks intro -> 5 pillars -> gate -> results, checks for
 // horizontal overflow, downloads the PDF, and saves screenshots to screenshots/.
 //
-// Usage: npm run screenshots   (needs Playwright; uses a global install if not local)
+// Usage: npm run screenshots   (after npm ci and npx playwright install chromium)
 //   WIDTHS=390,768,1440 npm run screenshots
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execSync } from 'node:child_process';
-import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,17 +18,9 @@ const pub = path.join(root, 'public');
 const outDir = path.join(root, 'screenshots');
 fs.mkdirSync(outDir, { recursive: true });
 
-function loadPlaywright() {
-  const req = createRequire(import.meta.url);
-  try { return req('playwright'); } catch { /* fall through */ }
-  const globalRoot = execSync('npm root -g').toString().trim();
-  return createRequire(`${globalRoot}/`)('playwright');
-}
-const { chromium } = loadPlaywright();
-
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.json': 'application/json',
 };
 // Send the same headers Vercel would (vercel.json), so CSP violations show up here too.
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
@@ -92,21 +85,22 @@ const FLODESK = 'https://assets.flodesk.com/universal*';
 const formFixture = `
   const queued = window.fd.q || [];
   window.fd = (_, { containerEl }) => {
+    document.querySelector(containerEl).innerHTML = '<form></form>';
     setTimeout(() => {
       const host = document.querySelector(containerEl);
       if (!host) return;
-      host.innerHTML = '<form><input name="postal" value="12345"><label>First name<span hidden>x</span><input type="text" name="fixture-name-field" value="Ada"></label><input type="email" value="audit@example.invalid" required><button type="submit">Submit</button></form>';
+      host.innerHTML = '<form><input name="postal" value="12345"><label>First name<span hidden>x</span><input type="text" name="fixture-name-field" value="Ada"></label><label>Email address<input type="text" value="audit@example.invalid" required></label><button type="submit">Submit</button></form>';
       host.querySelector('button').addEventListener('click', (e) => {
         e.preventDefault();
         if (host.dataset.fail === 'true') {
-          host.querySelector('input[type=email]').setAttribute('aria-invalid', 'true');
+          host.querySelector('input[autocomplete=email]').setAttribute('aria-invalid', 'true');
           return;
         }
-        host.querySelector('input[type=email]').removeAttribute('aria-invalid');
+        host.querySelector('input[autocomplete=email]').removeAttribute('aria-invalid');
         if (host.dataset.silent === 'true') return;
         setTimeout(() => { host.innerHTML = '<p data-ff-stage="success">Signed up</p>'; }, 2000);
       });
-    }, 6500);
+    }, 8200);
   };
   queued.forEach((args) => window.fd(...args));
 `;
@@ -186,10 +180,16 @@ for (const w of widths) {
   // Gate: Flodesk may be blocked here, so wait for either the form or the fallback.
   await page.waitForSelector('#screen-heading');
   await shot(page, w, '4-gate');
+  if (w === 390) {
+    await page.locator('[data-gate-blocked]:visible').waitFor();
+    assert.equal(await page.locator('.fd-container form button').count(), 0);
+  }
   await page.waitForSelector('[data-gate-blocked]:not([hidden]), .fd-container form', { timeout: 15000 }).catch(() => {});
   await shot(page, w, '5-gate-after-wait');
   if (w === 390) {
-    await page.locator('.fd-container form').waitFor();
+    await page.locator('.fd-container button').waitFor();
+    assert.equal(await page.locator('.fd-container input[autocomplete=email]').getAttribute('inputmode'), 'email');
+    assert.equal(await page.locator('.fd-container input[autocomplete=given-name]').inputValue(), 'Ada');
     if (await page.locator('[data-gate-blocked]:visible').count()) problems.push('late form did not hide the load fallback');
     await page.locator('.fd-container').evaluate((host) => { host.dataset.fail = 'true'; });
     await page.locator('.fd-container button').click();
@@ -240,6 +240,13 @@ for (const w of widths) {
 
     if (await page.locator('[data-action="retake"]').count()) problems.push('Retake still appears on results');
 
+    // Browser Back and a repeat final submission must leave funnel counts unchanged.
+    await page.goBack();
+    await page.locator('[data-action=next]').click();
+    const events = await page.evaluate(() => (window.dataLayer || []).filter((e) => e[0] === 'event').map((e) => e[1]));
+    assert.equal(events.filter((e) => e === 'quiz_complete').length, 1);
+    assert.equal(events.filter((e) => e === 'pillar_complete').length, 5);
+
     // Non-Latin names in the PDF (rendered as an image, so they can't garble).
     await page.fill('#print-name', 'Łukasz 山田 太郎');
     const [download] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), page.click('[data-action="download"]')]);
@@ -248,6 +255,28 @@ for (const w of widths) {
     const size = fs.statSync(pdfPath).size;
     console.log(`PDF saved: ${pdfPath} (${size} bytes)`);
     if (download.suggestedFilename() !== 'My-Elementary-Music-Success-Scorecard.pdf') problems.push(`bad PDF filename ${download.suggestedFilename()}`);
+
+    // Resume an all-equal attempt and explicitly choose a Growth Pillar before signup.
+    await page.evaluate(() => {
+      const saved = JSON.parse(localStorage.getItem('ten-scorecard-v1'));
+      for (const answers of Object.values(saved.answers)) answers.fill(3);
+      localStorage.setItem('ten-scorecard-v1', JSON.stringify({ ...saved, screen: 'tie', unlocked: false, growthChoice: null }));
+    });
+    await page.reload();
+    await page.locator('input[value="teacher-fulfillment"]').check();
+    await page.locator('[data-action=next]').click();
+    await page.locator('[data-action=skip-gate]').click();
+    const note = await page.locator('.tie-note').innerText();
+    assert.equal(await page.locator('#screen-heading .pillar-name').textContent(), 'Teacher Fulfillment', 'chosen Growth Pillar');
+    const [tieDownload] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action=download]').click()]);
+    const tiePath = path.join(outDir, 'tied-scorecard.pdf');
+    await tieDownload.saveAs(tiePath);
+    const output = execFileSync('pdftotext', [tiePath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
+    assert.ok(output.includes(note), 'download contains the same tie explanation as the screen');
+    const structure = execFileSync('pdfinfo', ['-struct-text', tiePath], { encoding: 'utf8' });
+    assert.match(structure, /H1/);
+    assert.match(structure, /H2/);
+    assert.match(structure, /Teacher Fulfillment/i);
   }
   await context.close();
 }
@@ -256,6 +285,7 @@ for (const w of widths) {
 for (const [w, h] of [[844, 390], [1180, 820]]) {
   const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, ignoreHTTPSErrors: true });
   const page = await context.newPage();
+  await page.route('https://**/*', (route) => route.fulfill({contentType:'text/javascript', body:''}));
   await page.goto(base).catch(() => {});
   await page.click('[data-action="start"]');
   await page.click('[data-action="begin"]');
@@ -271,6 +301,7 @@ for (const [w, h] of [[844, 390], [1180, 820]]) {
 
 // Legacy progress is preserved, while malformed or expired snapshots cannot unlock results.
 const recovery = await browser.newPage();
+await recovery.route('https://**/*', (route) => route.fulfill({contentType:'text/javascript', body:''}));
 await recovery.goto(base);
 for (const [label, raw, screen] of [
   ['broken JSON', '{', '.screen--intro'],

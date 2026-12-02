@@ -12,7 +12,7 @@ statements (5 pillars × 5), see a radar chart, and learn their **Growth Pillar*
 - `public/js/scoring.js`: pure scoring (unit-tested in `tests/scoring.test.js`, run `npm test`).
 - `public/js/radar.js`: radar geometry + inline SVG (shared geometry with the PDF).
 - `public/js/gate.js`: Flodesk embed + submission detection.
-- `public/js/pdf.js`: in-browser PDF via vendored jsPDF (`public/vendor/jspdf.umd.min.js`, MIT, v4.2.1),
+- `public/js/pdf.js`: in-browser PDF via vendored jsPDF (`public/vendor/jspdf-4.2.1.umd.min.js`, MIT, v4.2.1),
   lazy-loaded on the results screen.
 - `public/js/tracking.js`: Meta Pixel / GA4 / Clarity. `public/js/app.js`: screens and flow.
 - `public/js/flodesk-loader.js`: Flodesk's embed snippet as `loadFlodesk()`, called once by gate.js.
@@ -101,7 +101,7 @@ gate shows its "Show my results" fallback straight away. Covered by `tests/gate.
 Submission detection (`gate.js`): a visible Flodesk success stage or success element opens
 results and records a Lead when analytics is enabled. A visible submission error or eight seconds
 without confirmation offers a retry through the existing form or a button to see results.
-If the form never renders, a separate button appears after six seconds and hides if the form
+If a usable name field, email field and submit button never render, a separate button appears after six seconds and hides if the form
 loads later. Both manual paths skip signup tracking.
 
 Flodesk-side settings (in the Flodesk form editor, not code): double opt-in OFF (otherwise subscribers
@@ -119,6 +119,8 @@ Live IDs (Dec 2026): Meta Pixel `1582343686938545` (dedicated "TEN Scorecard (au
 | Page load | `PageView` | page_view (automatic) |
 | Start clicked | custom `QuizStarted` | `quiz_start` |
 | Each pillar screen completed | custom `PillarCompleted` {pillar} | `pillar_complete` {pillar, step} |
+| Signup gate opened | — | `signup_gate_view` |
+| Fallback used | — | `signup_gate_fallback` {reason} |
 | Last question screen completed | custom `QuizCompleted` | `quiz_complete` |
 | Flodesk signup confirmed | standard `Lead` {content_name: growth pillar} | `generate_lead` {growth_pillar} |
 | Join EDGE clicked | custom `EdgeCTAClick` {growth_pillar} | `edge_cta_click` {growth_pillar} |
@@ -145,7 +147,7 @@ notice, not a consent gate (dismissal stored in `localStorage` key `ten-cookie-n
 - Near-black `#1C2120`: text, headlines, buttons. White background. Secondary grey `#586260`.
 - Headings: uppercase, `"Arial Black", "Archivo Black"`. Archivo Black is **self-hosted**
   (`public/fonts/`, SIL OFL) so phones without Arial Black still get a heavy heading; use
-  `font-weight: 400` (no faux bold). Body: Inter, **self-hosted** woff2 in `public/fonts/` (weights
+  `font-weight: 400` (no faux bold). Body: variable Inter, **self-hosted** woff2 in `public/fonts/` (weights
   400–700, Latin + Latin Extended, SIL OFL; Google Fonts was removed). The PDF embeds Archivo Black.
 - Calm and spacious, mint blocks and soft circles as decoration (`.decor`, tablet and up). No bright accents.
 - Images: the site uses the official TEN logo (`ten-logo-black.png`) and pairs `favicon.png` with `favicon-dark.png` for browser color schemes. `og-image.png` (1200×630 share image) and `apple-touch-icon.png` (180×180, TEN mark on mint) are final, approved Dec 2026.
