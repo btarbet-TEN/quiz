@@ -150,7 +150,7 @@ export const CONFIG = {
         'I feel confident in managing classroom behavior effectively.',
         'My classroom environment supports learning by minimizing disruptions.',
       ],
-      foundationCopy: 'PLACEHOLDER: Your classroom runs on clear expectations and dependable routines. Lean into this strength by using your procedures to free up more time for music-making, and share what works with colleagues.',
+      foundationCopy: "Your students know what to do when they walk in, and your routines hold up even on an assembly day. You built that system yourself, and it's the reason more of your class time goes to music. Use that time on purpose: the minutes your routines save are the minutes your growth plan needs.",
       growthCopy: "When routines aren't automatic, every transition eats minutes from a class that was already short, and the music gets whatever time is left. That isn't a personal failing. You're building procedures for every grade in the building, on your own. The trainings below give you transitions, systems and sub plans you can use Monday, so more of each class goes to making music.",
       trainings: [
         { title: "Maximizing Instructional Time Through Engaging Transitions", speakers: ["bryson-tarbet"], description: "Stop losing precious instructional minutes to chaotic instrument passes and unfocused line-ups. Learn how to turn dead time into musical, engaging transitions that keep students on task and give you back hours of teaching time every semester." },
