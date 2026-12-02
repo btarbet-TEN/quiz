@@ -112,6 +112,8 @@ fine print ≥ 13px); they use guessed Flodesk class patterns, so the editor set
 
 ## Tracking (IDs in config; a placeholder ID means that tracker is not loaded)
 
+Live IDs (Dec 2026): Meta Pixel `1582343686938545` (dedicated "TEN Scorecard (audit.thatmusicteacher.com)" dataset, Automatic Advanced Matching OFF); GA4 `G-BZ0GSV9MWV` (the thatmusicteacher.com web stream). Clarity: not set yet (placeholder), so it isn't loaded.
+
 | Moment | Meta Pixel | GA4 |
 |---|---|---|
 | Page load | `PageView` | page_view (automatic) |
@@ -168,7 +170,7 @@ notice, not a consent gate (dismissal stored in `localStorage` key `ten-cookie-n
 
 All paths get `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
 `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `X-Frame-Options: DENY`, and a
-browser-enforced `Content-Security-Policy`. The public policy allows the site and Flodesk. Quiz preview URLs additionally allow the Vercel review toolbar. The PDF
+browser-enforced `Content-Security-Policy`. The public policy allows the site, Flodesk, the Meta Pixel (`connect.facebook.net`, `www.facebook.com`) and GA4 (`www.googletagmanager.com`, `*.google-analytics.com`, `*.analytics.google.com`, `stats.g.doubleclick.net`, `www.google.com` for images). Quiz preview URLs additionally allow the Vercel review toolbar. Clarity's origins (`*.clarity.ms`, `c.bing.com`) are NOT allowed yet: add them together with `CLARITY_PROJECT_ID`. The PDF
 requires `data:` and `blob:` images, and inline styles support the score bars and form.
 The browser test serves the same headers and fails on policy violations. Before enabling a
 tracker, validate its required origins in a preview and update the policy and tracker ID together.
