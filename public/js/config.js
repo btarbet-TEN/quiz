@@ -192,7 +192,7 @@ export const CONFIG = {
         'I integrate culturally relevant music and practices into my lessons.',
         'I design lessons that are accessible to students of varying abilities and backgrounds.',
       ],
-      foundationCopy: 'PLACEHOLDER: Your classroom is a place where every student belongs. Lean into this strength by making your adaptations part of how you plan every unit.',
+      foundationCopy: "Every student in your room has a way to take part, and you plan for that from the start instead of fixing it after the fact. You've done that often without the IEP details or support staff other teachers get. Keep it at the center as you grow: every new idea you try should still work for every student you teach.",
       growthCopy: "You teach every student in the building, often without a seat in the meetings where their IEPs and 504 plans are written. So you adapt on the fly, one class at a time. That isn't a lack of care. It's a lack of information and of training built for a music room. The trainings below help you spot barriers before they hold a student back and bring more of your students' cultures into the music, starting Monday.",
       trainings: [
         { title: "Harmony in the Hyphen: Embracing Filipino-American Heritage Through Music, Dance, & Identity", speakers: ["melissa-fuller-flores"], description: "Deepen your students' connection to culture and identity through authentic Filipino-American music and movement. Gain ready-to-use songs, dances, and respectful teaching context you can bring into your classroom right away." },
