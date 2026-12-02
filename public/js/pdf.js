@@ -32,17 +32,25 @@ async function fetchBase64(url) {
   return btoa(binary);
 }
 
-// Normalize the logo to a PNG data URL for jsPDF.
+// Normalize the logo (SVG, PNG, JPG or WebP) to a PNG data URL for jsPDF.
+// Raster logos take their aspect ratio from the image itself; SVGs from their viewBox
+// (an SVG without width/height can report a 0 natural size).
 async function rasterizeLogo(src) {
-  const text = await (await fetch(src)).text();
-  const vb = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(text);
-  const aspect = vb ? Number(vb[1]) / Number(vb[2]) : 3;
-  const url = URL.createObjectURL(new Blob([text], { type: 'image/svg+xml' }));
+  const blob = await (await fetch(src)).blob();
+  const isSvg = blob.type.includes('svg') || /\.svg(\?|$)/i.test(src);
+  let aspect = null;
+  if (isSvg) {
+    const vb = /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(await blob.text());
+    if (vb) aspect = Number(vb[1]) / Number(vb[2]);
+  }
+  const url = URL.createObjectURL(blob);
   try {
     const img = new Image();
     img.decoding = 'sync';
     await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
-    const height = 200;
+    if (!aspect) aspect = img.naturalWidth && img.naturalHeight ? img.naturalWidth / img.naturalHeight : 3;
+    // Print-sharp but not huge: up to 400px tall (the logo prints about 34pt tall).
+    const height = isSvg ? 200 : Math.min(img.naturalHeight || 200, 400);
     const width = Math.round(height * aspect);
     const canvas = document.createElement('canvas');
     canvas.width = width;
