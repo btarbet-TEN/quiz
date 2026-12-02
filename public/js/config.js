@@ -171,7 +171,7 @@ export const CONFIG = {
         'I can effectively engage students through hands-on and active music-making experiences.',
         'My teaching reflects a solid understanding of age-appropriate practices.',
       ],
-      foundationCopy: 'PLACEHOLDER: You bring a rich toolbox of approaches to your teaching. Lean into this strength by building lessons around the approaches your students respond to most.',
+      foundationCopy: "You've already built your own blend of approaches, and you can tell which one a class needs on a given day. That flexibility took years of trial and error with no one to show you, and it's a big reason your students stay engaged. Use it as your starting point: when you work on your growth pillar, adapt each new idea to the way you already teach.",
       growthCopy: "Kodály, Orff, Dalcroze, Feierabend: no single approach fits every class you teach, and you don't have to choose just one. Your best teaching comes from borrowing what works in each and building your own blend that fits your students, your room and your schedule. Building that blend takes examples and practice, and few PD calendars make time for either. The trainings below add new tools for instruments, improvisation and singing to your mix, ready for Monday.",
       trainings: [
         { title: "Different Ways to Use Boomwhackers", speakers: ["tyler-swick"], description: "Go way beyond basic play-along videos and unlock the full musical potential of your Boomwhackers. Walk away with fresh, creative ways to teach rhythm, melody, harmony, and ensemble skills across multiple grade levels." },
