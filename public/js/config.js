@@ -213,7 +213,7 @@ export const CONFIG = {
         'I feel confident designing assessments to accurately measure student progress.',
         'My lessons are well-paced and manageable for the time allotted.',
       ],
-      foundationCopy: 'PLACEHOLDER: You plan with purpose and know where your students are headed. Lean into this strength by using your long-range plan to make room for creativity and student choice.',
+      foundationCopy: "You know what each grade is working toward, and your lessons build on each other across the year. You built that plan without a curriculum team, and it's what keeps your weeks from turning into a scramble. Lean on it: when you add something from your growth plan, slot it into the plan you already have instead of starting over.",
       growthCopy: "About half of elementary music teachers have no provided curriculum, so you write K–5 yourself, often on Sunday nights, with concerts to plan on top. That isn't disorganization. You're doing a curriculum team's job as a department of one. The trainings below help you get more from what you already plan: songs that work across grade levels, centers that run without you, and a concert plan you can repeat every year.",
       trainings: [
         { title: "Elementary Music Centers 101", speakers: ["becca-davis"], description: "Ready to try music centers without the classroom chaos? Learn how to design, prep, and manage independent, high-engagement learning stations that reinforce musical concepts while giving you time to assess and connect with small groups." },
