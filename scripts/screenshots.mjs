@@ -127,6 +127,10 @@ for (const w of widths) {
     ? route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: formFixture })
     : route.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: '// Simulate a form that never loads.' }));
   page.on('pageerror', (e) => problems.push(`${w}px page error: ${e.message}`));
+  // Tracker scripts are stubbed so the check doesn't depend on network access to Meta/Google.
+  // The CSP still applies to these requests, so a missing origin is still caught.
+  await page.route(/^https:\/\/(connect\.facebook\.net|www\.googletagmanager\.com|[a-z0-9.-]*\.clarity\.ms)\//,
+    (route) => route.fulfill({ contentType: 'text/javascript', body: '/* tracker stub */' }));
   page.on('console', (m) => {
     const text = m.text();
     if (/Content Security Policy|Report Only/i.test(text)) cspViolations.add(text.replace(/\s+/g, ' ').slice(0, 300));
