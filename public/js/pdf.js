@@ -1,6 +1,8 @@
 // In-browser PDF scorecard (jsPDF, vendored and lazy-loaded). Nothing is uploaded.
 // Same US Letter layout whatever device generates it.
 
+import { tagScorecard } from './pdf-structure.js';
+import { tieNotes } from './tie-notes.js';
 import { CONFIG, SPEAKERS } from './config.js';
 import { radarPoint, labelPlacement, tickPoint, GRID_STEPS, MAX_SCORE } from './radar.js';
 
@@ -92,9 +94,9 @@ function renderTextImage(text, sizePt, rgb) {
 export function preparePdf() {
   if (!assetsPromise) {
     assetsPromise = Promise.all([
-      window.jspdf ? Promise.resolve() : loadScript('/vendor/jspdf.umd.min.js'),
+      window.jspdf ? Promise.resolve() : loadScript('/vendor/jspdf-4.2.1.umd.min.js'),
       fetchBase64('/fonts/ArchivoBlack-Regular.ttf').catch(() => null),
-      rasterizeLogo(CONFIG.site.logoSrc).catch(() => null),
+      rasterizeLogo('/assets/ten-logo-black.png').catch(() => null),
     ]).then(([, font, logo]) => ({ font, logo }));
     assetsPromise.catch(() => { assetsPromise = null; }); // allow a retry
   }
@@ -110,6 +112,14 @@ export async function downloadScorecardPdf(results, printName) {
   const { font, logo } = await preparePdf();
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF({ unit: 'pt', format: 'letter', compress: true });
+
+  const tags = tagScorecard(doc);
+  doc.setProperties({ title: CONFIG.copy.pdf.title });
+  const text = (role, ...args) => {
+    tags.begin(role, Array.isArray(args[0]) ? args[0].join(' ') : undefined);
+    doc.text(...args);
+    tags.end();
+  };
 
   let headingFont = ['helvetica', 'bold'];
   if (font) {
@@ -130,21 +140,25 @@ export async function downloadScorecardPdf(results, printName) {
   const setBody = (size, style = 'normal', color = INK) => { doc.setFont('helvetica', style); doc.setFontSize(size); doc.setTextColor(...color); };
 
   const decorate = () => {
+    tags.artifact();
     // Soft mint accents echoing the printed scorecard.
     doc.setFillColor(...MINT);
     doc.circle(PAGE.w - 30, 30, 92, 'F');
     doc.rect(0, PAGE.h - FOOTER_H - 6, 10, FOOTER_H + 6, 'F');
+    tags.end();
   };
 
   const footer = () => {
+    tags.artifact();
     const y = PAGE.h - FOOTER_H + 12;
     doc.setDrawColor(...INK);
     doc.setLineWidth(0.5);
     doc.line(PAGE.margin, y - 10, PAGE.w - PAGE.margin, y - 10);
+    tags.end();
     setBody(8, 'normal', GREY);
-    doc.text(CONFIG.copy.pdf.footerCopyright.replace('{year}', year), PAGE.w / 2, y + 4, { align: 'center' });
+    text('P', CONFIG.copy.pdf.footerCopyright.replace('{year}', year), PAGE.w / 2, y + 4, { align: 'center' });
     setBody(8.5, 'bold', INK);
-    doc.text(CONFIG.copy.pdf.footerCta, PAGE.w / 2, y + 17, { align: 'center' });
+    text('P', CONFIG.copy.pdf.footerCta, PAGE.w / 2, y + 17, { align: 'center' });
   };
 
   const newPage = () => { doc.addPage(); decorate(); return PAGE.margin + 10; };
@@ -155,13 +169,15 @@ export async function downloadScorecardPdf(results, printName) {
   let y = PAGE.margin;
   if (logo) {
     const h = 34;
+    tags.begin('Figure', CONFIG.site.logoAlt);
     doc.addImage(logo.dataUrl, 'PNG', PAGE.margin, y - 8, h * logo.aspect, h);
+    tags.end();
     y += 40;
   }
 
   setHeading(22);
   const titleLines = doc.splitTextToSize(CONFIG.copy.pdf.title.toUpperCase(), contentW - 80);
-  doc.text(titleLines, PAGE.margin, y + 16);
+  text('H1', titleLines, PAGE.margin, y + 16);
   y += 16 + titleLines.length * 26;
 
   const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -174,32 +190,37 @@ export async function downloadScorecardPdf(results, printName) {
     const maxW = contentW - 180;
     const w = Math.min(nameImg.width, maxW);
     const h = nameImg.height * (w / nameImg.width);
+    tags.begin('Figure', name);
     doc.addImage(nameImg.dataUrl, 'PNG', PAGE.margin, y - h * 0.78, w, h);
-    doc.text(`·  ${dateStr}`, PAGE.margin + w + 8, y);
+    tags.end();
+    text('P', `·  ${dateStr}`, PAGE.margin + w + 8, y);
   } else {
     // Fallback if canvas is unavailable: keep only characters the built-in font can draw.
     const safe = name.normalize('NFKD').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').trim();
-    doc.text(safe ? `${safe}  ·  ${dateStr}` : dateStr, PAGE.margin, y);
+    text('P', safe ? `${safe}  ·  ${dateStr}` : dateStr, PAGE.margin, y);
   }
   y += 18;
 
   // --- Scores panel + radar ------------------------------------------------
+  tags.artifact();
   const panelTop = y;
   const panelW = 218;
   const panelH = 196;
   doc.setFillColor(...MINT);
   doc.roundedRect(PAGE.margin, panelTop, panelW, panelH, 10, 10, 'F');
+  tags.end();
   setHeading(12);
-  doc.text(CONFIG.copy.pdf.scoresHeading.toUpperCase(), PAGE.margin + 18, panelTop + 30);
+  text('H2', CONFIG.copy.pdf.scoresHeading.toUpperCase(), PAGE.margin + 18, panelTop + 30);
   let rowY = panelTop + 56;
   pillars.forEach((p) => {
     setBody(10, 'bold');
-    doc.text(p.name, PAGE.margin + 18, rowY);
+    text('P', p.name, PAGE.margin + 18, rowY);
     setHeading(14);
-    doc.text(`${results.scores[p.slug]}/25`, PAGE.margin + panelW - 18, rowY, { align: 'right' });
+    text('P', `${results.scores[p.slug]}/25`, PAGE.margin + panelW - 18, rowY, { align: 'right' });
     rowY += 28;
   });
 
+  tags.artifact(); // The preceding score list contains the same data.
   // Radar (vector), to the right of the panel.
   const cx = PAGE.margin + panelW + (contentW - panelW) / 2 + 4;
   const cy = panelTop + panelH / 2 + 6;
@@ -245,6 +266,7 @@ export async function downloadScorecardPdf(results, printName) {
     });
   });
 
+  tags.end();
   y = panelTop + panelH + 18;
 
   // --- Foundation & growth boxes -----------------------------------------
@@ -253,24 +275,34 @@ export async function downloadScorecardPdf(results, printName) {
   const box = (x, label, pillarName, filled) => {
     doc.setDrawColor(...INK);
     doc.setLineWidth(1);
+    tags.artifact();
     if (filled) { doc.setFillColor(...MINT); doc.roundedRect(x, y, boxW, boxH, 8, 8, 'FD'); } else doc.roundedRect(x, y, boxW, boxH, 8, 8, 'S');
+    tags.end();
     setBody(9, 'bold', INK);
-    doc.text(label.toUpperCase(), x + 16, y + 22);
+    text('H2', label.toUpperCase(), x + 16, y + 22);
     setHeading(14);
-    doc.text(doc.splitTextToSize(pillarName.toUpperCase(), boxW - 32), x + 16, y + 42);
+    text('P', doc.splitTextToSize(pillarName.toUpperCase(), boxW - 32), x + 16, y + 42);
   };
   box(PAGE.margin, 'My Foundation Pillar', foundation.name, false);
   box(PAGE.margin + boxW + 16, 'My Growth Pillar', growth.name, true);
   y += boxH + 17;
 
+  for (const note of tieNotes(results, CONFIG.copy.results, bySlug)) {
+    setBody(10);
+    const lines = doc.splitTextToSize(note, contentW);
+    y = ensure(y, lines.length * 14);
+    text('P', lines, PAGE.margin, y);
+    y += lines.length * 14 + 8;
+  }
+
   // --- Growth plan -------------------------------------------------------
   setHeading(14);
-  doc.text('MY GROWTH PLAN', PAGE.margin, y);
+  text('H2', 'MY GROWTH PLAN', PAGE.margin, y);
   y += 18;
   setBody(10.5);
   const planLines = doc.splitTextToSize(growth.growthCopy, contentW);
   y = ensure(y, planLines.length * 14);
-  doc.text(planLines, PAGE.margin, y);
+  text('P', planLines, PAGE.margin, y);
   y += planLines.length * 14 + 4;
 
   if (results.alsoAttention.length) {
@@ -278,14 +310,14 @@ export async function downloadScorecardPdf(results, printName) {
     const also = `${CONFIG.copy.results.alsoAttentionLabel} ${results.alsoAttention.map((s) => bySlug[s].name).join(', ')}`;
     const alsoLines = doc.splitTextToSize(also, contentW);
     y = ensure(y, alsoLines.length * 13);
-    doc.text(alsoLines, PAGE.margin, y + 6);
+    text('P', alsoLines, PAGE.margin, y + 6);
     y += alsoLines.length * 13 + 8;
   }
 
   y += 6;
   y = ensure(y, 40);
   setHeading(12);
-  doc.text(CONFIG.copy.results.trainingsHeading.toUpperCase(), PAGE.margin, y);
+  text('H2', CONFIG.copy.results.trainingsHeading.toUpperCase(), PAGE.margin, y);
   y += 20;
 
   growth.trainings.forEach((t, i) => {
@@ -296,14 +328,16 @@ export async function downloadScorecardPdf(results, printName) {
     const blockH = titleLines2.length * 14 + speakerLines.length * 13 + 12;
     y = ensure(y, blockH);
     doc.setFillColor(...MINT);
+    tags.artifact();
     doc.circle(PAGE.margin + 10, y - 4, 10, 'F');
     setHeading(10);
     doc.text(String(i + 1), PAGE.margin + 10, y - 0.5, { align: 'center' });
+    tags.end();
     setBody(11, 'bold');
-    doc.text(titleLines2, PAGE.margin + 30, y);
+    text('H3', titleLines2, PAGE.margin + 30, y);
     const ty = y + titleLines2.length * 14 - 1;
     setBody(9.5, 'normal', GREY);
-    doc.text(speakerLines, PAGE.margin + 30, ty);
+    text('P', speakerLines, PAGE.margin + 30, ty);
     y = ty + speakerLines.length * 13 + 8;
   });
 

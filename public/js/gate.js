@@ -35,19 +35,25 @@ function hasSuccessState(container) {
   return queryAllDeep(container, '[data-ff-stage="success"], [data-ff-el="success"]').some(isVisible);
 }
 
-// Copy only a recognized name field. The value is used in memory for the PDF.
-function findNameField(container) {
-  const fields = queryAllDeep(container, 'input[type="text"]').filter(isVisible);
+// Flodesk can supply randomized field names. Prefer visible labels and standard
+// autocomplete tokens, and leave hidden fields and their values untouched.
+function signupControls(container) {
+  const fields = queryAllDeep(container, 'input:not([type]), input[type="text"], input[type="email"]')
+    .filter((field) => isVisible(field) && !field.disabled && !field.readOnly);
   const matches = (field, token, pattern) =>
-    field.autocomplete.split(/\s+/).includes(token) ||
-    pattern.test(field.name) ||
+    field.autocomplete.split(/\s+/).includes(token) || pattern.test(field.name) ||
     [...field.labels].some((label) => pattern.test(label.innerText.trim()));
-  const firstName = fields.find((field) => matches(field, 'given-name', /^(first[-_ ]?name|name_first)$/i));
-  return firstName || fields.find((field) => matches(field, 'name', /^(name|full[-_ ]?name)$/i));
-}
-
-function hasRenderedForm(container) {
-  return queryAllDeep(container, 'form, input[type="email"]').length > 0;
+  const name = fields.find((f) => matches(f, 'given-name', /^(first[-_ ]?name|name_first)$/i))
+    || fields.find((f) => matches(f, 'name', /^(name|full[-_ ]?name)$/i));
+  const email = fields.find((f) => f.type === 'email' || matches(f, 'email', /^e-?mail( address)?$/i));
+  if (name && !name.autocomplete) name.autocomplete = 'given-name';
+  if (email) {
+    if (!email.autocomplete) email.autocomplete = 'email';
+    if (!email.inputMode) email.inputMode = 'email';
+  }
+  const submit = queryAllDeep(container, 'button[type="submit"], form button:not([type]), input[type="submit"]')
+    .some((button) => isVisible(button) && !button.disabled && button.getAttribute('aria-disabled') !== 'true');
+  return { name, ready: Boolean(name && email && submit) };
 }
 
 /**
@@ -72,13 +78,15 @@ export function mountGateForm(host, growthSlug, { onSuccess, onBlocked, onRender
   host.appendChild(container);
 
   let done = false;
-  let rendered = false;
+  let ready = false;
+  let deadlinePassed = false;
+  let blocked = false;
   let submitted = false;
   let submitTimer = null;
   let firstName = '';
   let nameField;
   const captureName = () => {
-    if (!nameField?.isConnected) nameField = findNameField(container);
+    if (!nameField?.isConnected) nameField = signupControls(container).name;
     if (nameField) firstName = nameField.value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 80);
   };
   const timers = [];
@@ -92,7 +100,14 @@ export function mountGateForm(host, growthSlug, { onSuccess, onBlocked, onRender
 
   const checkForm = () => {
     if (done) return;
-    if (!rendered && hasRenderedForm(container)) { rendered = true; onRendered(); }
+    const controls = signupControls(container);
+    nameField = controls.name;
+    if (controls.ready && !ready) { onRendered(); blocked = false; }
+    ready = controls.ready;
+    if (!ready && deadlinePassed && !blocked && !submitted) {
+      blocked = true;
+      onBlocked();
+    }
     if (hasSuccessState(container)) { finish(); return; }
     if (submitted && submitTimer !== null &&
       queryAllDeep(container, '[data-ff-stage="error"], [aria-invalid="true"]').some(isVisible)) {
@@ -135,7 +150,8 @@ export function mountGateForm(host, growthSlug, { onSuccess, onBlocked, onRender
 
   // Render timeout: if nothing rendered, offer a way through.
   timers.push(setTimeout(() => {
-    if (!done && !rendered && !hasRenderedForm(container)) onBlocked();
+    deadlinePassed = true;
+    checkForm();
   }, CONFIG.flodesk.renderTimeoutMs));
 
   function cleanup() {

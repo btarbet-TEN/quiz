@@ -7,5 +7,10 @@
     "start": "npx --yes serve public -l 3000",
     "test": "node --test tests/*.test.js",
     "screenshots": "node scripts/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "147.0.2",
+    "pdfjs-dist": "5.4.624",
+    "playwright": "1.58.2"
   }
 }
