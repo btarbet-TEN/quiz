@@ -151,7 +151,7 @@ export const CONFIG = {
         'My classroom environment supports learning by minimizing disruptions.',
       ],
       foundationCopy: 'PLACEHOLDER: Your classroom runs on clear expectations and dependable routines. Lean into this strength by using your procedures to free up more time for music-making, and share what works with colleagues.',
-      growthCopy: 'PLACEHOLDER: Clear expectations and consistent procedures create the calm, focused room every music lesson needs. Small changes to routines and transitions can quickly give you back teaching time.',
+      growthCopy: "When routines aren't automatic, every transition eats minutes from a class that was already short, and the music gets whatever time is left. That isn't a personal failing. You're building procedures for every grade in the building, on your own. The trainings below give you transitions, systems and sub plans you can use Monday, so more of each class goes to making music.",
       trainings: [
         { title: "Maximizing Instructional Time Through Engaging Transitions", speakers: ["bryson-tarbet"], description: "Stop losing precious instructional minutes to chaotic instrument passes and unfocused line-ups. Learn how to turn dead time into musical, engaging transitions that keep students on task and give you back hours of teaching time every semester." },
         { title: "Google Organization Tips for Busy Music Teachers", speakers: ["theresa-hoover"], description: "Ditch the digital clutter and stop hunting for that one slide deck five minutes before class starts. Discover practical Google Workspace systems—from Drive folders to lesson-planning workflows—built specifically for the way elementary music teachers work." },
