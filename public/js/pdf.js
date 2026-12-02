@@ -186,7 +186,7 @@ export async function downloadScorecardPdf(results, printName) {
   // --- Scores panel + radar ------------------------------------------------
   const panelTop = y;
   const panelW = 218;
-  const panelH = 212;
+  const panelH = 196;
   doc.setFillColor(...MINT);
   doc.roundedRect(PAGE.margin, panelTop, panelW, panelH, 10, 10, 'F');
   setHeading(12);
@@ -197,7 +197,7 @@ export async function downloadScorecardPdf(results, printName) {
     doc.text(p.name, PAGE.margin + 18, rowY);
     setHeading(14);
     doc.text(`${results.scores[p.slug]}/25`, PAGE.margin + panelW - 18, rowY, { align: 'right' });
-    rowY += 31;
+    rowY += 28;
   });
 
   // Radar (vector), to the right of the panel.
@@ -249,7 +249,7 @@ export async function downloadScorecardPdf(results, printName) {
 
   // --- Foundation & growth boxes -----------------------------------------
   const boxW = (contentW - 16) / 2;
-  const boxH = 70;
+  const boxH = 69;
   const box = (x, label, pillarName, filled) => {
     doc.setDrawColor(...INK);
     doc.setLineWidth(1);
@@ -261,7 +261,7 @@ export async function downloadScorecardPdf(results, printName) {
   };
   box(PAGE.margin, 'My Foundation Pillar', foundation.name, false);
   box(PAGE.margin + boxW + 16, 'My Growth Pillar', growth.name, true);
-  y += boxH + 26;
+  y += boxH + 17;
 
   // --- Growth plan -------------------------------------------------------
   setHeading(14);
@@ -282,7 +282,7 @@ export async function downloadScorecardPdf(results, printName) {
     y += alsoLines.length * 13 + 8;
   }
 
-  y += 12;
+  y += 6;
   y = ensure(y, 40);
   setHeading(12);
   doc.text(CONFIG.copy.results.trainingsHeading.toUpperCase(), PAGE.margin, y);
