@@ -20,7 +20,7 @@ export const CONFIG = {
   tracking: {
     META_PIXEL_ID: '1582343686938545', // TEN Scorecard (audit.thatmusicteacher.com) dataset; Automatic Advanced Matching OFF
     GA4_MEASUREMENT_ID: 'G-BZ0GSV9MWV', // thatmusicteacher.com web stream
-    CLARITY_PROJECT_ID: 'PLACEHOLDER_CLARITY_PROJECT_ID',
+    CLARITY_PROJECT_ID: 'zmxz59rj9v', // TEN Scorecard project; masking Strict
   },
 
   // --- Flodesk: one form per GROWTH pillar ----------------------------------
