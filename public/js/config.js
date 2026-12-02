@@ -214,7 +214,7 @@ export const CONFIG = {
         'My lessons are well-paced and manageable for the time allotted.',
       ],
       foundationCopy: 'PLACEHOLDER: You plan with purpose and know where your students are headed. Lean into this strength by using your long-range plan to make room for creativity and student choice.',
-      growthCopy: 'PLACEHOLDER: A clear long-range plan, well-paced lessons and simple assessments make every class period count and take the guesswork out of your week.',
+      growthCopy: "About half of elementary music teachers have no provided curriculum, so you write K–5 yourself, often on Sunday nights, with concerts to plan on top. That isn't disorganization. You're doing a curriculum team's job as a department of one. The trainings below help you get more from what you already plan: songs that work across grade levels, centers that run without you, and a concert plan you can repeat every year.",
       trainings: [
         { title: "Elementary Music Centers 101", speakers: ["becca-davis"], description: "Ready to try music centers without the classroom chaos? Learn how to design, prep, and manage independent, high-engagement learning stations that reinforce musical concepts while giving you time to assess and connect with small groups." },
         { title: "Work Smarter, Not Harder: Double Duty Songs", speakers: ["tanya-lejeune", "carrie-nicholas"], description: "Stop reinventing the wheel for every single grade level. Discover how to stretch your favorite songs across multiple concepts, skills, and age groups so you spend less time planning and more time making music." },
