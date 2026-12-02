@@ -235,7 +235,7 @@ export const CONFIG = {
         'I am confident in advocating for myself and my program when necessary.',
       ],
       foundationCopy: 'PLACEHOLDER: You find joy and purpose in your work. Lean into this strength by protecting the habits that keep you balanced, and let that energy carry into your classroom.',
-      growthCopy: 'PLACEHOLDER: You can only pour from a full cup. Support, balance and self-advocacy help you keep loving this work for the long haul.',
+      growthCopy: "When concert season takes your evenings and every lunch goes to setup, the joy that brought you to this job gets harder to find. That isn't weakness. You're carrying a whole department's workload with no one to share it, and that cost adds up. The trainings below help you protect your time, your energy and your voice, so you can keep teaching music for years and still love it.",
       trainings: [
         { title: "Bye-Bye Teaching Frenzy", speakers: ["grace-stevens"], description: "Step off the hamster wheel of constant exhaustion and reclaim your calm during the school day. Learn practical mindset shifts and boundary-setting strategies designed to help busy music teachers reduce stress and feel grounded again." },
         { title: "The Performance Season Pressure Release", speakers: ["bryson-tarbet"], description: "When concert prep starts taking over your evenings and weekends, hit pause with this quick, grounding reset. Let go of perfectionism, refocus on what actually matters for your students, and protect your peace through your busiest weeks." },
