@@ -8,7 +8,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { fileURLToPath } from 'node:url';
@@ -48,7 +48,12 @@ const widths = (process.env.WIDTHS || '360,390,768,1024,1280,1440').split(',').m
 const heights = { 360: 740, 375: 667, 390: 844, 768: 1024, 1024: 768, 1280: 800, 1440: 900 };
 // Respect an outbound HTTPS proxy (e.g. CI / cloud sandboxes) but keep the local server direct.
 const args = process.env.HTTPS_PROXY ? [`--proxy-server=${process.env.HTTPS_PROXY}`, '--proxy-bypass-list=127.0.0.1;localhost'] : [];
-const browser = await chromium.launch({ args, executablePath: process.env.CHROMIUM_EXECUTABLE });
+let executablePath = process.env.CHROMIUM_EXECUTABLE;
+if (process.env.VERCEL && !executablePath) {
+  const { default: buildBrowser } = await import('@sparticuz/chromium');
+  executablePath = await buildBrowser.executablePath();
+}
+const browser = await chromium.launch({ args, executablePath });
 const problems = [];
 const cspViolations = new Set();
 
@@ -271,12 +276,22 @@ for (const w of widths) {
     const [tieDownload] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action=download]').click()]);
     const tiePath = path.join(outDir, 'tied-scorecard.pdf');
     await tieDownload.saveAs(tiePath);
-    const output = execFileSync('pdftotext', [tiePath, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
-    assert.ok(output.includes(note), 'download contains the same tie explanation as the screen');
-    const structure = execFileSync('pdfinfo', ['-struct-text', tiePath], { encoding: 'utf8' });
-    assert.match(structure, /H1/);
-    assert.match(structure, /H2/);
-    assert.match(structure, /Teacher Fulfillment/i);
+    const pdf = await getDocument({ data: new Uint8Array(fs.readFileSync(tiePath)), useSystemFonts: true }).promise;
+    const text = [];
+    const roles = [];
+    function collectRoles(node) {
+      if (node.role) roles.push(node.role);
+      for (const child of node.children || []) collectRoles(child);
+    }
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const pdfPage = await pdf.getPage(i);
+      const content = await pdfPage.getTextContent();
+      text.push(...content.items.map((item) => item.str));
+      collectRoles(await pdfPage.getStructTree());
+    }
+    assert.ok(text.join(' ').replace(/\s+/g, ' ').includes(note), 'PDF explains the chosen tie');
+    assert.ok(roles.includes('H1') && roles.includes('H2') && roles.includes('H3'), 'PDF has navigable headings');
+    await pdf.destroy();
   }
   await context.close();
 }

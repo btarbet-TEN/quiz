@@ -18,7 +18,7 @@ npm run screenshots  # headless full-flow check at phone/tablet/desktop widths â
 ```
 
 Any static server works (`python3 -m http.server -d public 3000`). Open the site over http, not
-`file://`, because it uses ES modules. `npm run screenshots` uses pinned Playwright. Run `npm ci` and `npx playwright install --with-deps chromium` first, and install Poppler for PDF structure checks.
+`file://`, because it uses ES modules. `npm run screenshots` uses pinned Playwright. Run `npm ci` and `npx playwright install --with-deps chromium` first.
 
 ## Deploy (Vercel)
 

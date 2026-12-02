@@ -45,4 +45,4 @@ If the fallback share rises, check the live form on a phone. If signups continue
 
 ## Release procedure
 
-Run `npm ci`, `npm test`, and `npm run screenshots` with Chromium and Poppler installed. The GitHub check is named **Scorecard release checks**. Use a passing preview for review before promoting to production. Record the date and device for manual Safari checks.
+Run `npm ci`, `npm test`, and `npm run screenshots` with Chromium installed. Vercel runs the same unit and browser checks before creating the deployable site. The GitHub check is named **Scorecard release checks**. Use a passing preview for review before promoting to production. Record the date and device for manual Safari checks.
